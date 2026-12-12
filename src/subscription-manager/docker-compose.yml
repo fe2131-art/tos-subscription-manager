@@ -1,0 +1,133 @@
+version: "3.8"
+
+services:
+  __APP_ID__:
+    # Subscription Manager 3.2.13 is
+    # a self-hosted tracker for
+    # recurring subscriptions: add,
+    # edit and delete subscriptions,
+    # see them on a calendar, and
+    # view weekly, monthly and
+    # yearly totals with summaries
+    # per payment account.
+    # Packaged unmodified from the
+    # upstream author's Docker Hub
+    # image
+    # dh1011/subscription-manager:3.2.13,
+    # version-pinned for amd64 and
+    # arm64 (verified from the
+    # Docker Hub API), not latest.
+    # One Next.js container with an
+    # embedded SQLite database, so
+    # no external database is
+    # needed. Licence: MIT (upstream
+    # LICENSE bundled verbatim as
+    # upstream-LICENSE.txt);
+    # Subscription Manager is a
+    # project of Duy and
+    # contributors. Bundled
+    # dependencies keep their own
+    # licences.
+    image: dh1011/subscription-manager:3.2.13
+    container_name: __APP_ID__
+    restart: unless-stopped
+    # One mount inside the single
+    # app data folder: data is the
+    # app data directory (/app/data)
+    # holding the SQLite database
+    # subscriptions.db with your
+    # subscriptions, currency
+    # setting and notification
+    # settings. Privacy: deleting
+    # the app data folder deletes
+    # everything. Back up the whole
+    # folder and keep copies
+    # private; it contains household
+    # payment data and any ntfy
+    # password or Gotify token you
+    # save, stored in plain text.
+    volumes:
+      - /Volume1/DockerAppData/__APP_ID__/data:/app/data
+    # Web UI: http://<NAS>:18662/
+    # (3000 inside the container).
+    # No other port is published.
+    # IMPORTANT, NO AUTHENTICATION
+    # (verified live): this app has
+    # no login, no user accounts
+    # and no password at all, by
+    # upstream design for personal
+    # use. Anyone who can reach
+    # port 18662 can view, add,
+    # edit and delete all
+    # subscription and
+    # payment-account data and can
+    # read and change the
+    # notification settings,
+    # including saved credentials.
+    # Keep it on your trusted LAN
+    # only, never publish port
+    # 18662 to the internet, and do
+    # not use it on a shared or
+    # untrusted network. For remote
+    # access use a properly secured
+    # reverse proxy or VPN that
+    # provides its own
+    # authentication.
+    ports:
+      - "18662:3000"
+    # TZ sets the local time zone
+    # for the midnight notification
+    # check. No secret is written
+    # in this file.
+    # Third-party API disclosure:
+    # notifications are off by
+    # default (verified live: the
+    # ntfy topic and Gotify fields
+    # are empty, so nothing is
+    # sent). If you configure them
+    # in Settings, the server sends
+    # the subscription name, amount
+    # and due date to the ntfy
+    # domain you enter (the form is
+    # prefilled with
+    # https://ntfy.sh) or to your
+    # Gotify server. When a
+    # subscription has an Iconify
+    # icon name, your browser loads
+    # that icon's artwork from the
+    # public Iconify API
+    # (api.iconify.design),
+    # revealing the icon name;
+    # leave the icon empty to avoid
+    # it. Next.js telemetry is
+    # disabled in the image
+    # (NEXT_TELEMETRY_DISABLED=1).
+    # There is no other telemetry
+    # or analytics in this package.
+    environment:
+      - TZ=${TZ:-Asia/Shanghai}
+    # Runs as the image's own
+    # non-root nextjs user
+    # (uid 1001, nodejs group
+    # 1001, which owns /app and
+    # /app/data in the image). No
+    # privileged mode, no extra
+    # capabilities and no docker
+    # socket are needed.
+    user: "1001:1001"
+    # Healthcheck: request the web
+    # UI root on 127.0.0.1:3000
+    # (verified live that it
+    # answers 200). wget ships in
+    # the image (/usr/bin/wget).
+    healthcheck:
+      test: ["CMD-SHELL", "unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY; wget -q -O /dev/null http://127.0.0.1:3000/ || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+x-app-meta:
+  web:
+    port: 18662
+    protocol: http
